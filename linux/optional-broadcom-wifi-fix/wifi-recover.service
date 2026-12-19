@@ -1,0 +1,8 @@
+[Unit]
+Description=Recover stuck Broadcom (wl) Wi-Fi
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/wifi-recover.sh

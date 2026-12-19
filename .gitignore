@@ -1,0 +1,15 @@
+# Secrets
+.env
+*.env
+!.env.example
+secrets/
+
+# Immich data (photos, database, caches) must never be committed
+library/
+postgres/
+cache/
+model-cache/
+
+# OS clutter
+.DS_Store
+Thumbs.db

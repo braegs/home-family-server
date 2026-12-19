@@ -1,0 +1,47 @@
+# Example Samba config for a LAN-only home family server.
+# The Linux setup script generates /etc/samba/smb.conf automatically; this file is
+# for manual installs or reference. Replace /srv/home-server with your SERVER_DIR,
+# 192.168.1. with your LAN prefix, and "homeserver" with the local user that owns the folders.
+#
+# Install:  sudo cp smb.conf.example /etc/samba/smb.conf && sudo testparm -s && sudo systemctl restart smbd
+
+[global]
+   workgroup = WORKGROUP
+   server string = Home Family Server
+   server role = standalone server
+   security = user
+   map to guest = Bad User
+   hosts allow = 192.168.1. 127.
+   hosts deny = ALL
+   server min protocol = SMB2
+   disable netbios = yes
+   smb ports = 445
+   load printers = no
+   printing = bsd
+   printcap name = /dev/null
+   disable spoolss = yes
+   log file = /var/log/samba/%m.log
+   max log size = 1000
+
+# Private family folder: requires the "family" Samba login (sudo smbpasswd -a family)
+[Family]
+   comment = Private family folder
+   path = /srv/home-server/family
+   browseable = yes
+   read only = no
+   guest ok = no
+   valid users = family
+   force user = homeserver
+   create mask = 0660
+   directory mask = 0770
+
+# Shared folder: anyone on home Wi-Fi, no login needed
+[Shared]
+   comment = Shared folder (home Wi-Fi only)
+   path = /srv/home-server/shared
+   browseable = yes
+   read only = no
+   guest ok = yes
+   force user = homeserver
+   create mask = 0664
+   directory mask = 0775

@@ -1,0 +1,74 @@
+#
+# Immich for a LAN-only home family server.
+# Based on the official Immich docker-compose.yml (v4 release):
+#   https://github.com/immich-app/immich/releases/latest/download/docker-compose.yml
+#
+# Port note: '2283:2283' publishes Immich on every network interface. This is
+# deliberate: binding to one specific static IP (e.g. '192.168.1.50:2283:2283')
+# makes Docker fail at boot if it starts before Wi-Fi/Ethernet has that IP.
+# LAN-only access is enforced by the firewall instead (ufw + the DOCKER-USER
+# chain on Linux; see the README for your platform). Do NOT forward port 2283
+# on your router.
+#
+name: immich
+
+services:
+  immich-server:
+    container_name: immich_server
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-release}
+    volumes:
+      # Do not edit the next line. To change where photos are stored, edit UPLOAD_LOCATION in .env
+      - ${UPLOAD_LOCATION}:/data
+      - ./cache:/cache
+      - /etc/localtime:/etc/localtime:ro
+    env_file:
+      - .env
+    ports:
+      - '2283:2283'
+    depends_on:
+      - redis
+      - database
+    restart: always
+    healthcheck:
+      disable: false
+
+  immich-machine-learning:
+    container_name: immich_machine_learning
+    # For hardware acceleration, add one of -[armnn, cuda, rocm, openvino, rknn] to the image tag.
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-release}
+    volumes:
+      - model-cache:/cache
+    env_file:
+      - .env
+    restart: always
+    healthcheck:
+      disable: false
+
+  redis:
+    container_name: immich_redis
+    image: docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7
+    healthcheck:
+      test: redis-cli ping | grep -q PONG || exit 1
+    restart: always
+
+  database:
+    container_name: immich_postgres
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_DB: ${DB_DATABASE_NAME}
+      POSTGRES_INITDB_ARGS: '--data-checksums'
+      # Uncomment the DB_STORAGE_TYPE: 'HDD' line if your database isn't stored on an SSD
+      # DB_STORAGE_TYPE: 'HDD'
+    volumes:
+      # Do not edit the next line. To change where the database lives, edit DB_DATA_LOCATION in .env
+      # IMPORTANT: the host folder must be owned by 999:999 (run: sudo chown -R 999:999 <DB_DATA_LOCATION>)
+      - ${DB_DATA_LOCATION}:/var/lib/postgresql/data
+    shm_size: 128mb
+    restart: always
+    healthcheck:
+      disable: false
+
+volumes:
+  model-cache:
