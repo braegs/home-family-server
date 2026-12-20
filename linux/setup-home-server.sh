@@ -227,24 +227,37 @@ if systemctl is-enabled ssh.service >/dev/null 2>&1 || systemctl is-enabled sshd
 fi
 ufw allow from "$LAN_SUBNET" to any port 445 proto tcp comment 'Samba LAN only' >/dev/null
 ufw allow from "$LAN_SUBNET" to any port 2283 proto tcp comment 'Immich LAN only' >/dev/null
+# Traffic to Immich reaches the container through the FORWARD path, so also
+# allow forwarded connections to port 2283 from the home network.
+ufw route allow proto tcp from "$LAN_SUBNET" to any port 2283 comment 'Immich LAN only (forwarded)' >/dev/null
 
 # Docker publishes ports through its own iptables rules and bypasses ufw's input
 # rules, so Immich is also restricted in the DOCKER-USER chain (persisted by ufw).
 AFTER=/etc/ufw/after.rules
-if [[ -f "$AFTER" ]] && ! grep -q 'home-family-server Immich LAN only' "$AFTER"; then
-  cp -a "$AFTER" "$AFTER.before-home-family-server"
+if [[ -f "$AFTER" ]]; then
+  [[ -f "$AFTER.before-home-family-server" ]] || cp -a "$AFTER" "$AFTER.before-home-family-server"
   LAN_SUBNET="$LAN_SUBNET" python3 - <<'PY'
 import os
 p = "/etc/ufw/after.rules"
 lan = os.environ["LAN_SUBNET"]
 s = open(p).read()
 marker = ":DOCKER-USER - [0:0]\n"
+NEW_RULE = "-I DOCKER-USER -p tcp -m conntrack --ctstate NEW --ctorigdstport 2283 ! -s " + lan + " -j DROP"
+OLD_RULE = "-I DOCKER-USER -p tcp -m conntrack --ctorigdstport 2283 ! -s " + lan + " -j DROP"
+# Upgrade rule written by earlier versions: without "--ctstate NEW" it also
+# matched reply packets coming back FROM the Immich container (whose source IP
+# is on the Docker bridge, e.g. 172.18.0.x), which broke access from the LAN.
+if OLD_RULE in s:
+    s = s.replace(OLD_RULE, NEW_RULE)
+    print("    Upgraded the DOCKER-USER rule to only match new connections (--ctstate NEW)")
 rule = "\n".join([
     "# home-family-server Immich LAN only",
-    "-I DOCKER-USER -p tcp -m conntrack --ctorigdstport 2283 ! -s " + lan + " -j DROP",
+    NEW_RULE,
     "",
 ])
-if marker not in s:
+if NEW_RULE in s:
+    pass
+elif marker not in s:
     s = s.rstrip("\n") + "\n\n# home-family-server: DOCKER-USER chain\n*filter\n:DOCKER-USER - [0:0]\n" + rule + "COMMIT\n"
 else:
     s = s.replace(marker, marker + rule, 1)
@@ -253,6 +266,11 @@ PY
 fi
 ufw --force enable >/dev/null
 ufw reload >/dev/null
+# Restarting Docker AFTER the ufw reload makes sure Docker re-creates its own
+# FORWARD chain rules, which a firewall reload can otherwise leave inactive.
+systemctl restart docker.service
+sleep 3
+(cd "$IMMICH_DIR" && docker compose up -d)
 ufw status verbose
 
 # ---- 5/6 Checks ------------------------------------------------------------
@@ -282,7 +300,9 @@ cat <<DONE
 ==> 6/6 Done. From phones and computers on your home Wi-Fi:
   Private family folder:  smb://$SERVER_IP/Family   (login: family + the password you chose)
   Shared folder:          smb://$SERVER_IP/Shared   (guest, no login)
-  Immich photos:          http://$SERVER_IP:2283     (open it to create the admin account)
+  Immich photos:          http://$SERVER_IP:2283     (open it in a WEB BROWSER and click
+                                                      "Getting Started" to create the admin account;
+                                                      there is no default username or password)
 
 Tip: reserve this IP for the server in your router's DHCP settings so the address never changes.
 Next: share FAMILY-GUIDE.md with your family (replace <SERVER_IP> with $SERVER_IP).

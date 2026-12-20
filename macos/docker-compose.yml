@@ -5,7 +5,8 @@
 #
 # Port note: '2283:2283' publishes Immich on every network interface. This is
 # deliberate: binding to one specific static IP (e.g. '192.168.1.50:2283:2283')
-# makes Docker fail at boot if it starts before Wi-Fi/Ethernet has that IP.
+# makes Docker fail at boot with "cannot assign requested address" if Docker
+# starts before Wi-Fi/Ethernet has acquired that IP.
 # LAN-only access is enforced by the firewall instead (ufw + the DOCKER-USER
 # chain on Linux; see the README for your platform). Do NOT forward port 2283
 # on your router.
