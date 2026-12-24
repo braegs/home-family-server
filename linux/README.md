@@ -114,6 +114,11 @@ Open [FAMILY-GUIDE.md](../FAMILY-GUIDE.md), replace `<SERVER_IP>` with your serv
 - **Immich doesn't start after a reboot**: wait a minute. If it still fails, run `cd /srv/home-server/immich && sudo docker compose up -d` and check `sudo docker ps -a`. The compose file uses `'2283:2283'`, so Immich does not depend on Wi-Fi already having its IP address at startup. Don't change it to `<SERVER_IP>:2283:2283`; on Wi-Fi machines that can fail at boot with "cannot assign requested address".
 - **Wi-Fi keeps dropping on an older Mac or laptop with Broadcom Wi-Fi**: see [optional-broadcom-wifi-fix](optional-broadcom-wifi-fix/).
 
+## Optional extras
+
+- [optional-broadcom-wifi-fix](optional-broadcom-wifi-fix/): keeps Wi-Fi connected on older Macs or laptops that use the Broadcom `wl` driver.
+- [optional-protonvpn-autoconnect](optional-protonvpn-autoconnect/): reconnects Proton VPN automatically after reboots or Wi-Fi drops.
+
 ## Updating Immich
 
 ```bash

@@ -1,0 +1,10 @@
+[Unit]
+Description=Reconnect Proton VPN if it is disconnected
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/protonvpn-autoconnect.sh
+# To use a different country, uncomment the next line and change the code:
+# Environment=PROTONVPN_COUNTRY=US

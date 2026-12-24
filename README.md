@@ -134,6 +134,11 @@ Open **[FAMILY-GUIDE.md](FAMILY-GUIDE.md)**, replace `<SERVER_IP>` with your ser
 
 Your home server replaces cloud photo storage, but it is still one machine. Keep a second copy of the photos (the `library` folder) and the shared folders on an external drive or another backup location. See the [Immich backup docs](https://docs.immich.app/administration/backup-and-restore/).
 
+## Optional extras for Linux
+
+- [Broadcom Wi-Fi stability fix](linux/optional-broadcom-wifi-fix/): for older Macs or laptops running Linux with Broadcom Wi-Fi.
+- [Proton VPN auto-reconnect helper](linux/optional-protonvpn-autoconnect/): reconnects Proton VPN automatically after reboots or Wi-Fi drops.
+
 ## Optional: access from outside the home, or whole-home VPN
 
 If you later want to see photos while away from home, use a private VPN such as [Tailscale](https://tailscale.com/) or your router's built-in VPN, rather than opening ports. For whole-home privacy, a separate router that connects to a VPN service can protect every device without changing this LAN-only setup.
